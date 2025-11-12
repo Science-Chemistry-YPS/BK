@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kotak Ekspresi dan Solusi BK</title>
+    <!-- Memuat Tailwind CSS untuk Styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Menggunakan font Inter */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f7f7;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+        /* Custom styles for better visual */
+        .card {
+            min-height: 120px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="w-full max-w-xl bg-white shadow-2xl rounded-xl p-6 md:p-8 border border-gray-100">
+
+        <header class="text-center mb-6">
+            <h1 class="text-3xl font-extrabold text-blue-800 mb-2">Kotak Ekspresi & Solusi</h1>
+            <p class="text-sm text-gray-500">Permainan BK Kelas 7 (Waktu: 10 Menit)</p>
+        </header>
+
+        <!-- Kotak Pesan Interaktif -->
+        <div id="message-box" class="mt-4 p-4 bg-yellow-100 border-l-4 border-yellow-400 rounded-lg text-base text-gray-800 mb-6 transition-all duration-300">
+            <p class="font-bold text-lg text-yellow-800">SELAMAT DATANG!</p>
+            <p>Panggil siswa pertama. Klik tombol di bawah untuk menarik Emosi yang harus diekspresikan.</p>
+        </div>
+
+        <!-- Area Tampilan Hasil -->
+        <main class="space-y-4 mb-8">
+            <!-- Kartu Emosi -->
+            <div id="card-emosi" class="card bg-gray-200 text-gray-700 p-5 rounded-xl shadow-lg transition-all duration-300 transform scale-100 border-2 border-dashed border-gray-400">
+                <p id="label-emosi" class="text-sm font-semibold opacity-80 mb-1">EMOSI YANG HARUS DIEKSPRESIKAN</p>
+                <p id="emosi-result" class="text-3xl font-bold text-center">---</p>
+            </div>
+
+            <!-- Kartu Solusi -->
+            <div id="card-solusi" class="card bg-gray-200 text-gray-700 p-5 rounded-xl shadow-lg transition-all duration-300 transform scale-100 border-2 border-dashed border-gray-400">
+                <p id="label-solusi" class="text-sm font-semibold opacity-80 mb-1">AKSI/SOLUSI POSITIF</p>
+                <p id="solusi-result" class="text-2xl font-bold text-center">Tunggu Emosi Diungkapkan</p>
+            </div>
+        </main>
+
+        <!-- Tombol Aksi -->
+        <div class="flex flex-col space-y-3">
+            <button id="draw-button" onclick="drawCards()" class="w-full py-4 px-6 bg-blue-600 hover:bg-blue-700 text-white text-lg font-bold rounded-xl shadow-lg transition duration-200 transform hover:scale-[1.01] active:scale-[0.99]">
+                MULAI SESI / AMBIL KARTU BARU
+            </button>
+        </div>
+
+        <!-- Footer / Panduan -->
+        <footer class="mt-6 pt-4 border-t border-gray-200 text-center">
+            <p class="text-xs text-gray-400">Tujuan: Identifikasi Emosi, Pilih Solusi Positif.</p>
+        </footer>
+    </div>
+
+    <script>
+        // Data Kartu Emosi dan Solusi
+        const EMOSI = [
+            { name: "Marah", color: "bg-red-600" },
+            { name: "Sedih", color: "bg-blue-600" },
+            { name: "Cemas/Takut", color: "bg-yellow-600" },
+            { name: "Kecewa", color: "bg-purple-600" },
+            { name: "Frustrasi", color: "bg-orange-600" },
+            { name: "Bosan", color: "bg-indigo-600" },
+            { name: "Gembira", color: "bg-green-600" },
+            { name: "Bingung", color: "bg-gray-600" }
+        ];
+
+        const SOLUSI = [
+            "Tarik napas dalam-dalam 3 kali",
+            "Berbicara dengan orang yang dipercaya",
+            "Minum air putih dan bergerak ringan",
+            "Menulis jurnal atau menggambar",
+            "Mendengarkan musik atau menyanyi",
+            "Mencari teman untuk diajak mengobrol",
+            "Melakukan peregangan (stretching)",
+            "Mencuci muka dengan air dingin"
+        ];
+
+        // Elemen UI
+        const messageBox = document.getElementById('message-box');
+        const emosiCard = document.getElementById('card-emosi');
+        const emosiResult = document.getElementById('emosi-result');
+        const solusiCard = document.getElementById('card-solusi');
+        const solusiResult = document.getElementById('solusi-result');
+        const drawButton = document.getElementById('draw-button');
+
+        // State Permainan
+        let currentStep = 0; // 0: Start/Reset, 1: Emosi Drawn, 2: Solusi Revealed
+        let lastDrawnEmosi = null; 
+        let lastDrawnSolusi = null;
+
+        /**
+         * Fungsi untuk mengambil elemen acak dari array
+         * @param {Array<any>} arr - Array data
+         * @returns {any} Elemen acak
+         */
+        function getRandomElement(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        /**
+         * Fungsi untuk mereset tampilan kartu ke kondisi awal/loading
+         */
+        function resetCardAppearance() {
+            // Reset Emosi Card
+            const emosiClasses = 'card bg-gray-200 text-gray-700 p-5 rounded-xl shadow-lg transition-all duration-300 transform scale-95 border-2 border-dashed border-gray-400';
+            emosiCard.className = emosiClasses;
+            emosiResult.textContent = 'Mempersiapkan...';
+
+            // Reset Solusi Card
+            const solusiClasses = 'card bg-gray-200 text-gray-700 p-5 rounded-xl shadow-lg transition-all duration-300 transform scale-95 border-2 border-dashed border-gray-400';
+            solusiCard.className = solusiClasses;
+            solusiResult.textContent = 'Mempersiapkan...';
+        }
+
+        /**
+         * Fungsi utama untuk mengelola langkah permainan
+         */
+        function drawCards() {
+            drawButton.disabled = true;
+
+            if (currentStep === 0 || currentStep === 2) {
+                // LANGKAH 1: Mengambil Kartu Emosi
+
+                resetCardAppearance();
+                messageBox.classList.remove('bg-green-100', 'bg-yellow-100', 'border-green-400', 'border-yellow-400');
+                messageBox.classList.add('bg-blue-100', 'border-blue-400');
+                
+                // Ambil kartu baru
+                lastDrawnEmosi = getRandomElement(EMOSI);
+                lastDrawnSolusi = getRandomElement(SOLUSI);
+                
+                setTimeout(() => {
+                    // Update tampilan Emosi Card
+                    emosiCard.className = emosiCard.className.replace(/bg-gray-200/, lastDrawnEmosi.color);
+                    emosiCard.classList.remove('text-gray-700', 'border-dashed', 'border-gray-400');
+                    emosiCard.classList.add('text-white', 'scale-100', 'shadow-2xl');
+                    emosiResult.textContent = lastDrawnEmosi.name.toUpperCase();
+
+                    // Update tampilan Solusi Card (tetap tersembunyi/loading)
+                    solusiResult.textContent = 'KLIK UNTUK MELIHAT SOLUSI';
+                    
+                    // Update Kotak Pesan dan Tombol
+                    messageBox.innerHTML = `
+                        <p class="font-bold text-lg text-blue-800">LANGKAH 1: EKSPRESIKAN</p>
+                        <p>Minta siswa untuk menunjukkan ekspresi **${lastDrawnEmosi.name.toUpperCase()}** tanpa kata-kata!</p>
+                    `;
+                    drawButton.textContent = 'LANGKAH 2: LIHAT SOLUSI POSITIF';
+                    drawButton.disabled = false;
+                    currentStep = 1;
+                }, 500);
+
+            } else if (currentStep === 1) {
+                // LANGKAH 2: Mengungkap Kartu Solusi
+
+                // Update tampilan Solusi Card
+                solusiCard.className = solusiCard.className.replace(/bg-gray-200/, 'bg-green-500');
+                solusiCard.classList.remove('text-gray-700', 'border-dashed', 'border-gray-400');
+                solusiCard.classList.add('text-white', 'scale-100', 'shadow-2xl');
+                solusiResult.textContent = lastDrawnSolusi;
+
+                // Update Kotak Pesan dan Tombol
+                messageBox.classList.remove('bg-blue-100', 'border-blue-400');
+                messageBox.classList.add('bg-green-100', 'border-green-400');
+
+                messageBox.innerHTML = `
+                    <p class="font-bold text-lg text-green-800">LANGKAH 2: JELASKAN AKSI</p>
+                    <p>Siswa membaca solusi dan menjelaskan: "Jika saya merasa ${lastDrawnEmosi.name}, saya akan **${lastDrawnSolusi}** agar..."</p>
+                `;
+                drawButton.textContent = 'SISWA BERIKUTNYA (ULANGI)';
+                drawButton.disabled = false;
+                currentStep = 2;
+            }
+        }
+    </script>
+</body>
+</html>
